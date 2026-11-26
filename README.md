@@ -1,26 +1,57 @@
-# PD4 - Base de Datos en la Nube y Patron MVC (Sistema FILEY)
+# PD5 - CRUD Completo + Excepciones + MVC + BD (Sistema FILEY)
 
-Link del video: https://youtu.be/hMOF6pcTCbE
+LINK OF THE VIDEO : https://youtu.be/J1F46C0Bk8E
 
-## 1. Documentacion de lo implementado
+## 1. Documentación de lo Implementado
 
-En esta practica retomé el codigo de las entidades del sistema de la FILEY hecho en la PD2 (`Stand`, `Editorial`, `Reserva` y `EstadoStand`) para conectarlo a una base de datos relacional alojada en la nube (PostgreSQL en Neon.tech) usando **JDBC** y organizando la arquitectura con el patron **MVC + capa de Base de Datos**.
+En esta práctica se extendió el sistema FILEY (iniciado en PD2 y conectado a BD en PD4)
+para implementar **CRUD completo** sobre las tres entidades, **excepciones personalizadas**,
+**DAOs separados por entidad** y una demostración integral desde `main()`.
 
-Lo que se implementó por capas:
+### Estructura de paquetes
 
-1. **Base de datos en la nube:**
-   - Creé las tres tablas relacionales (`stands`, `editoriales` y `reservaciones`) en la nube. La tabla `reservaciones` tiene llaves foraneas (`stand_id` y `editorial_id`) que apuntan a las tablas de stands y editoriales.
+```
+src/
+├── MainFILEY.java           ← Punto de entrada (MVC + demo CRUD)
+├── datos/                   ← Entidades del dominio
+│   ├── Stand.java
+│   ├── Editorial.java
+│   ├── Reserva.java
+│   └── EstadoStand.java     ← enum
+├── excepciones/             ← Excepciones personalizadas del sistema
+│   ├── FileyException.java
+│   ├── ConexionException.java
+│   ├── StandNoEncontradoException.java
+│   ├── EditorialNoEncontradaException.java
+│   ├── ReservaNoEncontradaException.java
+│   └── StandOcupadoException.java
+├── bd/                      ← Capa de Base de Datos
+│   ├── ConexionBD.java      ← SOLO gestión de la conexión
+│   ├── StandDAO.java        ← CRUD de stands
+│   ├── EditorialDAO.java    ← CRUD de editoriales
+│   ├── ReservaDAO.java      ← CRUD de reservaciones
+│   └── FileyDAO.java        ← (legado - solo lecturas PD4)
+└── mvc/                     ← Patrón MVC
+    ├── FileyModelo.java
+    ├── FileyVista.java
+    └── FileyControlador.java
+```
 
-2. **Capa de Base de Datos (`bd`):**
-   - `ConexionBD`: maneja la conexion con la base de datos en la nube mediante `DriverManager.getConnection(...)` y tiene el metodo `probarConexion()` para verificar que el servidor responde bien.
-   - `FileyDAO`: implementa las lecturas con JDBC (`PreparedStatement` y `ResultSet`). Tiene los metodos `leerStands()`, `leerEditoriales()` y `leerReservaciones()`. Para las reservaciones utilicé un `INNER JOIN` en SQL para reconstruir los objetos `Reserva` completos con su `Stand` y su `Editorial`.
+### Capas implementadas
 
-3. **Patron MVC (`mvc` y `datos`):**
-   - **Modelo (`FileyModelo` y paquete `datos`):** guarda la representacion de las entidades y se comunica con `FileyDAO` para recuperar las listas de datos sin que la vista conozca el codigo SQL.
-   - **Vista (`FileyVista`):** se encarga unicamente de mostrar en consola el estado de la conexion y presentar de forma clara las listas de cada tabla.
-   - **Controlador (`FileyControlador`):** coordina el flujo. Pide al modelo verificar la conexion y obtener las listas de Stands, Editoriales y Reservaciones, y luego se las pasa a la vista para mostrarlas.
+| Capa | Clases | Responsabilidad |
+|------|--------|-----------------|
+| **Datos** | `Stand`, `Editorial`, `Reserva`, `EstadoStand` | Representación de entidades del dominio |
+| **BD - Conexión** | `ConexionBD` | Abrir/verificar conexión JDBC. No hace CRUD. |
+| **BD - DAO** | `StandDAO`, `EditorialDAO`, `ReservaDAO` | CRUD completo por entidad usando `PreparedStatement` y `ResultSet` |
+| **MVC - Modelo** | `FileyModelo` | Orquesta los 3 DAO. El Controlador sólo habla con él. |
+| **MVC - Vista** | `FileyVista` | Imprime en consola. No conoce SQL ni lógica de negocio. |
+| **MVC - Controlador** | `FileyControlador` | Coordina el flujo: pide datos al Modelo y los pasa a la Vista. |
+| **Excepciones** | `excepciones.*` | Excepciones tipadas por entidad y situación. |
 
-## 2. Diagrama Entidad-Relacion (E-R)
+---
+
+## 2. Diagrama Entidad-Relación (E-R)
 
 ```mermaid
 erDiagram
@@ -32,7 +63,7 @@ erDiagram
         varchar nombre
         double metros_cuadrados
         double precio_metro_cuadrado
-        varchar estado
+        estado_stand estado
     }
 
     EDITORIALES {
@@ -52,7 +83,9 @@ erDiagram
     }
 ```
 
-## 3. Diagrama de Clases UML (MVC + Capa de BD)
+---
+
+## 3. Diagrama de Clases UML (MVC + Capa de BD + Excepciones)
 
 ```mermaid
 classDiagram
@@ -65,36 +98,71 @@ classDiagram
     class FileyControlador {
         -FileyModelo modelo
         -FileyVista vista
-        +iniciarLecturaYPresentacion() void
+        +ejecutarDemoCompleto() void
+        +demoCRUDStands() void
+        +demoCRUDEditoriales() void
+        +demoCRUDReservas() void
     }
 
     class FileyVista {
-        +mostrarEstadoConexion(boolean exito) void
-        +mostrarListaStands(List~Stand~ stands) void
-        +mostrarListaEditoriales(List~Editorial~ editoriales) void
-        +mostrarListaReservaciones(List~Reserva~ reservaciones) void
+        +mostrarEstadoConexion(boolean) void
+        +mostrarListaStands(List~Stand~) void
+        +mostrarListaEditoriales(List~Editorial~) void
+        +mostrarListaReservaciones(List~Reserva~) void
+        +mostrarSeccion(String) void
+        +mostrarMensaje(String) void
+        +mostrarError(String) void
     }
 
     class FileyModelo {
-        -FileyDAO dao
+        -StandDAO standDAO
+        -EditorialDAO editorialDAO
+        -ReservaDAO reservaDAO
         +verificarConexionBD() boolean
         +obtenerStands() List~Stand~
+        +crearStand(Stand) int
+        +actualizarStand(Stand) void
+        +eliminarStand(int) void
         +obtenerEditoriales() List~Editorial~
+        +crearEditorial(Editorial) int
+        +actualizarEditorial(Editorial) void
+        +eliminarEditorial(int) void
         +obtenerReservaciones() List~Reserva~
-    }
-
-    class FileyDAO {
-        +leerStands() List~Stand~
-        +leerEditoriales() List~Editorial~
-        +leerReservaciones() List~Reserva~
+        +crearReserva(Reserva) int
+        +actualizarReserva(Reserva) void
+        +eliminarReserva(int) void
     }
 
     class ConexionBD {
-        -String URL
-        -String USER
-        -String PASSWORD
-        +obtenerConexion() Connection
-        +probarConexion() boolean
+        +obtenerConexion() Connection$
+        +probarConexion() boolean$
+    }
+
+    class StandDAO {
+        +insertar(Stand) int
+        +leerTodos() List~Stand~
+        +buscarPorId(int) Stand
+        +actualizar(Stand) void
+        +eliminar(int) void
+        -mapear(ResultSet) Stand
+    }
+
+    class EditorialDAO {
+        +insertar(Editorial) int
+        +leerTodas() List~Editorial~
+        +buscarPorId(int) Editorial
+        +actualizar(Editorial) void
+        +eliminar(int) void
+        -mapear(ResultSet) Editorial
+    }
+
+    class ReservaDAO {
+        +insertar(Reserva) int
+        +leerTodas() List~Reserva~
+        +buscarPorId(int) Reserva
+        +actualizar(Reserva) void
+        +eliminar(int) void
+        -mapear(ResultSet) Reserva
     }
 
     class Stand {
@@ -130,20 +198,198 @@ classDiagram
         BLOQUEADO
     }
 
+    class FileyException {
+        +FileyException(String mensaje)
+        +FileyException(String mensaje, Throwable causa)
+    }
+
+    class ConexionException {
+        +ConexionException(String mensaje)
+        +ConexionException(String mensaje, Throwable causa)
+    }
+
+    class StandNoEncontradoException {
+        -int idStand
+        +StandNoEncontradoException(int idStand)
+        +getIdStand() int
+    }
+
+    class EditorialNoEncontradaException {
+        -int idEditorial
+        +EditorialNoEncontradaException(int idEditorial)
+        +getIdEditorial() int
+    }
+
+    class ReservaNoEncontradaException {
+        -int idReserva
+        +ReservaNoEncontradaException(int idReserva)
+        +getIdReserva() int
+    }
+
+    class StandOcupadoException {
+        -int idStand
+        -String estadoActual
+        +StandOcupadoException(int idStand, String estadoActual)
+        +getIdStand() int
+        +getEstadoActual() String
+    }
+
     MainFILEY ..> FileyControlador
     MainFILEY ..> FileyModelo
     MainFILEY ..> FileyVista
-    MainFILEY ..> FileyDAO
+    MainFILEY ..> StandDAO
+    MainFILEY ..> EditorialDAO
+    MainFILEY ..> ReservaDAO
 
     FileyControlador --> FileyModelo
     FileyControlador --> FileyVista
-    FileyModelo --> FileyDAO
-    FileyDAO ..> ConexionBD
+    FileyModelo --> StandDAO
+    FileyModelo --> EditorialDAO
+    FileyModelo --> ReservaDAO
+    FileyModelo ..> ConexionBD
 
-    FileyDAO ..> Stand
-    FileyDAO ..> Editorial
-    FileyDAO ..> Reserva
+    StandDAO ..> ConexionBD
+    EditorialDAO ..> ConexionBD
+    ReservaDAO ..> ConexionBD
+
+    StandDAO ..> Stand
+    EditorialDAO ..> Editorial
+    ReservaDAO ..> Reserva
+    ReservaDAO ..> Stand
+    ReservaDAO ..> Editorial
+
     Reserva --> Stand
     Reserva --> Editorial
     Stand --> EstadoStand
+
+    FileyException <|-- ConexionException
+    FileyException <|-- StandNoEncontradoException
+    FileyException <|-- EditorialNoEncontradaException
+    FileyException <|-- ReservaNoEncontradaException
+    FileyException <|-- StandOcupadoException
+
+    StandDAO ..> ConexionException
+    StandDAO ..> StandNoEncontradoException
+    EditorialDAO ..> ConexionException
+    EditorialDAO ..> EditorialNoEncontradaException
+    ReservaDAO ..> ConexionException
+    ReservaDAO ..> StandOcupadoException
+    ReservaDAO ..> ReservaNoEncontradaException
+    ConexionBD ..> ConexionException
 ```
+
+---
+
+## 4. CRUD por Entidad — Estrategia de División
+
+La estrategia central es **un DAO por entidad**, donde cada DAO encapsula
+la **totalidad** de las operaciones CRUD de su tabla.
+`ConexionBD` es una clase aparte que solo gestiona la conexión.
+
+### STANDS (`StandDAO`)
+
+| Operación | Método | SQL |
+|-----------|--------|-----|
+| **C**reate | `insertar(Stand)` | `INSERT INTO stands ... RETURNING id` |
+| **R**ead all | `leerTodos()` | `SELECT * FROM stands ORDER BY id` |
+| **R**ead one | `buscarPorId(int)` | `SELECT * FROM stands WHERE id = ?` |
+| **U**pdate | `actualizar(Stand)` | `UPDATE stands SET ... WHERE id = ?` |
+| **D**elete | `eliminar(int)` | `DELETE FROM stands WHERE id = ?` |
+
+### EDITORIALES (`EditorialDAO`)
+
+| Operación | Método | SQL |
+|-----------|--------|-----|
+| **C**reate | `insertar(Editorial)` | `INSERT INTO editoriales ... RETURNING id` |
+| **R**ead all | `leerTodas()` | `SELECT * FROM editoriales ORDER BY id` |
+| **R**ead one | `buscarPorId(int)` | `SELECT * FROM editoriales WHERE id = ?` |
+| **U**pdate | `actualizar(Editorial)` | `UPDATE editoriales SET ... WHERE id = ?` |
+| **D**elete | `eliminar(int)` | `DELETE FROM editoriales WHERE id = ?` |
+
+### RESERVACIONES (`ReservaDAO`)
+
+| Operación | Método | SQL | Nota |
+|-----------|--------|-----|------|
+| **C**reate | `insertar(Reserva)` | `INSERT INTO reservaciones ... RETURNING id` | Verifica estado del stand; usa **transacción** para insertar y cambiar estado del stand a `RESERVADO` |
+| **R**ead all | `leerTodas()` | `SELECT ... INNER JOIN stands INNER JOIN editoriales` | Reconstruye objetos completos con JOIN |
+| **R**ead one | `buscarPorId(int)` | `SELECT ... INNER JOIN ... WHERE r.id = ?` | |
+| **U**pdate | `actualizar(Reserva)` | `UPDATE reservaciones SET ... WHERE id = ?` | Actualiza montos y descuento |
+| **D**elete | `eliminar(int)` | `DELETE FROM reservaciones WHERE id = ?` | Usa **transacción** para borrar y liberar el stand a `DISPONIBLE` |
+
+---
+
+## 5. Excepciones del Paquete `excepciones`
+
+Todas las excepciones son **no chequeadas** (`RuntimeException`) para evitar
+que SQL se filtre hacia las capas superiores del MVC.
+
+| Clase | Dónde se lanza | Argumento(s) clave |
+|-------|---------------|--------------------|
+| `FileyException` | Clase base. No se lanza directamente. | `String mensaje`, `Throwable causa` |
+| `ConexionException` | `ConexionBD.obtenerConexion()`, cualquier bloque `catch (SQLException)` en los DAO | `String mensaje` + causa original |
+| `StandNoEncontradoException` | `StandDAO.buscarPorId()`, `StandDAO.actualizar()`, `StandDAO.eliminar()` cuando 0 filas afectadas | `int idStand` |
+| `EditorialNoEncontradaException` | `EditorialDAO.buscarPorId()`, `EditorialDAO.actualizar()`, `EditorialDAO.eliminar()` cuando 0 filas afectadas | `int idEditorial` |
+| `ReservaNoEncontradaException` | `ReservaDAO.buscarPorId()`, `ReservaDAO.actualizar()`, `ReservaDAO.eliminar()` cuando 0 filas afectadas | `int idReserva` |
+| `StandOcupadoException` | `ReservaDAO.insertar()` cuando el stand consultado no está en estado `DISPONIBLE` | `int idStand`, `String estadoActual` |
+
+**Jerarquía:**
+```
+RuntimeException
+    └── FileyException
+            ├── ConexionException
+            ├── StandNoEncontradoException
+            ├── EditorialNoEncontradaException
+            ├── ReservaNoEncontradaException
+            └── StandOcupadoException
+```
+
+**Dónde se capturan:** en `FileyControlador`, dentro de cada bloque `demoCRUD*()`,
+usando `catch (FileyException ex)` para capturar cualquier excepción del sistema
+sin acoplar el controlador a tipos de BD específicos.
+
+---
+
+## 6. JDBC — Implementación de Lecturas
+
+Se usa JDBC con `PreparedStatement` y `ResultSet` en los tres DAO.
+El patrón de lectura es consistente en los tres:
+
+```java
+// Ejemplo: StandDAO.leerTodos()
+String sql = "SELECT id, nombre, metros_cuadrados, precio_metro_cuadrado, estado FROM stands ORDER BY id";
+
+try (Connection conn = ConexionBD.obtenerConexion();
+     PreparedStatement stmt = conn.prepareStatement(sql);
+     ResultSet rs = stmt.executeQuery()) {
+
+    while (rs.next()) {
+        lista.add(mapear(rs));  // método privado de mapeo ResultSet → objeto Java
+    }
+} catch (SQLException e) {
+    throw new ConexionException("Error leyendo stands: " + e.getMessage(), e);
+}
+```
+
+Para `ReservaDAO` se usa `INNER JOIN` para reconstruir objetos `Reserva` completos
+(con su `Stand` y su `Editorial`) en una sola consulta.
+
+---
+
+## 7. Compilación y Ejecución
+
+```bash
+# Windows (PowerShell)
+javac -encoding UTF-8 -cp "lib/*" -d out \
+    src/datos/*.java \
+    src/excepciones/*.java \
+    src/bd/*.java \
+    src/mvc/*.java \
+    src/MainFILEY.java
+
+java -cp "out;lib/*" MainFILEY
+```
+
+> **Requisito:** archivo `.env` en la raíz del proyecto con:
+> ```
+> DATABASE_URL="jdbc:postgresql://...neon.tech/filey?sslmode=require"
+> ```

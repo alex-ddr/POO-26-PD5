@@ -6,6 +6,7 @@ LIB_DIR = lib
 MAIN_CLASS = MainFILEY
 
 SOURCES = $(wildcard $(SRC_DIR)/datos/*.java) \
+          $(wildcard $(SRC_DIR)/excepciones/*.java) \
           $(wildcard $(SRC_DIR)/bd/*.java) \
           $(wildcard $(SRC_DIR)/mvc/*.java) \
           $(SRC_DIR)/$(MAIN_CLASS).java

@@ -1,19 +1,20 @@
-import bd.FileyDAO;
+import bd.EditorialDAO;
+import bd.ReservaDAO;
+import bd.StandDAO;
 import mvc.FileyControlador;
 import mvc.FileyModelo;
 import mvc.FileyVista;
 
 public class MainFILEY {
     public static void main(String[] args) {
-        // 1. Instanciar capa de Base de Datos (DAO)
-        FileyDAO dao = new FileyDAO();
+        StandDAO    standDAO    = new StandDAO();
+        EditorialDAO editorialDAO = new EditorialDAO();
+        ReservaDAO  reservaDAO  = new ReservaDAO();
 
-        // 2. Instanciar las capas del patrón MVC
-        FileyModelo modelo = new FileyModelo(dao);
-        FileyVista vista = new FileyVista();
+        FileyModelo      modelo      = new FileyModelo(standDAO, editorialDAO, reservaDAO);
+        FileyVista       vista       = new FileyVista();
         FileyControlador controlador = new FileyControlador(modelo, vista);
 
-        // 3. Probar conexión y presentar las listas de cada tabla
-        controlador.iniciarLecturaYPresentacion();
+        controlador.ejecutarDemoCompleto();
     }
 }
